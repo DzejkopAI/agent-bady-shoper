@@ -82,6 +82,13 @@ export const CFG = {
       .filter(Boolean),
   },
 
+  // Pulpit agentów (JD-21) — raport po runie, kanał dodatkowy do maila
+  // powyżej. Puste url/token = wyłączone, agent działa jak dotychczas.
+  pulpit: {
+    url: process.env.PULPIT_URL ?? "",
+    token: process.env.PULPIT_TOKEN ?? "",
+  },
+
   // Claude
   model: process.env.ANTHROPIC_MODEL ?? "claude-sonnet-4-5",
 

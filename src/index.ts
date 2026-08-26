@@ -9,8 +9,18 @@ import { getNowosciUrls, scrapeProduct, downloadImages } from "./scrape.js";
 import { writeListing, writeImageTexts, mapCategory } from "./brain.js";
 import { testConnection, productExists, createProduct, addImages } from "./shoper.js";
 import { sendMail } from "./notify.js";
+import { raportujDoPulpitu } from "./pulpit.js";
 
 async function main() {
+  const startCzas = new Date();
+  // Wyniesione przed try (nie tylko added/addedItems) — blok finally (raport
+  // do pulpitu) musi je widzieć niezależnie od tego, gdzie/czy try wyjątkuje.
+  let added = 0;
+  let nowosciCount = 0;
+  let bledyPominiete = 0;
+  let statusPulpitu: "ok" | "blad" = "ok";
+  const addedItems: { code: string; name: string; id: string; category: string }[] = [];
+
   // Shoper — sprawdź API zanim ruszymy scraping (szybki fail przy złym tokenie).
   if (!CFG.apiBaseUrl || (!CFG.apiToken && !(CFG.apiLogin && CFG.apiPassword))) {
     console.error("✗ Brak konfiguracji Shoper API — uzupełnij w .env: SHOPER_API_BASE_URL i SHOPER_API_TOKEN.");
@@ -26,10 +36,9 @@ async function main() {
 
   try {
     const urls = await getNowosciUrls(page, CFG.nowosciUrl);
+    nowosciCount = urls.length;
     console.log(`Nowości na bady.pl: ${urls.length}`);
 
-    let added = 0;
-    const addedItems: { code: string; name: string; id: string; category: string }[] = [];
     for (const url of urls) {
       if (added >= CFG.maxProducts) break;
 
@@ -81,6 +90,7 @@ async function main() {
 
         added++;
       } catch (e) {
+        bledyPominiete++;
         console.error(`✗ pominięto produkt (${url}): ${(e as Error).message.split("\n")[0]}`);
         continue;
       }
@@ -106,8 +116,29 @@ async function main() {
       );
       console.log(res.ok ? `✉ ${res.info}` : `! ${res.info}`);
     }
+  } catch (e) {
+    statusPulpitu = "blad";
+    throw e; // zachowuje dotychczasowe zachowanie: main().catch() + exit(1)
   } finally {
     await browser.close();
+
+    const podsumowanie =
+      statusPulpitu === "ok"
+        ? `Dodano ${added} z ${nowosciCount} nowości${bledyPominiete ? ` (pominięto ${bledyPominiete})` : ""}`
+        : `Przerwane błędem po dodaniu ${added} produktów`;
+    const wpisy = addedItems.slice(0, 5).map((p) => ({
+      tytul: `${p.code} — ${p.name}`,
+      opis: p.category,
+      link: `${CFG.apiBaseUrl}/admin/products/edit/id/${p.id}`,
+    }));
+    const resPulpit = await raportujDoPulpitu({
+      start: startCzas,
+      status: statusPulpitu,
+      podsumowanie,
+      liczby: { nowosci_znalezione: nowosciCount, dodanych: added, bledy_pominiete: bledyPominiete },
+      wpisy: wpisy.length ? wpisy : undefined,
+    });
+    console.log(resPulpit.ok ? `✓ ${resPulpit.info}` : `! ${resPulpit.info}`);
   }
 }
 

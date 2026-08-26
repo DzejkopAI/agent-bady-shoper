@@ -3,6 +3,16 @@
 Źródło prawdy = to repo (`DzejkopAI/agent-bady-shoper`). Strona w Notion jest lustrem.
 Format wpisu: `## <wersja> — <RRRR-MM-DD>`. Konwencja: patch per ukończony krok.
 
+## 1.2.0 — 2026-08-26
+- **Raport do Pulpitu agentów (JD-21).** Nowy `src/pulpit.ts` — po każdym
+  runie, w bloku `finally` (obok dotychczasowego maila), `POST /api/przebieg`
+  (agent `nowosci`) z liczbą znalezionych/dodanych/pominiętych nowości oraz
+  `wpisy`: do 5 dodanych dziś produktów (nazwa, kategoria, link do edycji w
+  panelu) — pulpit pokazuje je jako mini-karty, nie tylko suchy licznik.
+  Kanał dodatkowy, `PULPIT_URL`/`PULPIT_TOKEN` w `.env`, puste = wyłączone.
+  `added`/`addedItems` wyniesione przed `try` w `index.ts`, żeby `finally`
+  widział je niezależnie od tego, czy run przeszedł czy wyjątkował.
+
 ## 1.1.0 — 2026-08-19
 - **Backfill zdjęć (jednorazowe uzupełnienie istniejących produktów).** Dla produktów już w sklepie (kody `BD`), które na bady mają WIĘCEJ zdjęć niż u nas, dociągamy brakujące ujęcia z opisami:
   - `src/backfill.ts` — dry-run/raport zakresu (sklep vs bady, po WSZYSTKICH produktach BD). Do bady **tylko Playwright, łagodnie** (WAF banuje IP przy serii gołych `fetch`/dużej równoległości).

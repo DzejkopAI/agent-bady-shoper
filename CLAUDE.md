@@ -22,9 +22,19 @@ agent przeglądarkowy, nie deterministyczny integrator SQL→API.
   `writeImageTexts` (wizja → Opis SEO + dostępność), `mapCategory`.
 
 Pliki: `config.ts` (reguły + API cfg), `types.ts`, `scrape.ts` (bady), `brain.ts` (Claude),
-**`shoper.ts` (API — ścieżka produkcyjna)**, `index.ts` (pętla).
+**`shoper.ts` (API — ścieżka produkcyjna)**, `index.ts` (pętla), `pulpit.ts` (raport do
+Pulpitu agentów — patrz niżej).
 `panel.ts` + `browser.ts` = **LEGACY** (klikanie panelu przez CDP) — zostają jako referencja/fallback,
 nieużywane przez `index.ts`. Sekcja „Selektory panelu" niżej dotyczy tylko tej starej ścieżki.
+
+## Pulpit agentów (JD-21) — od 1.2.0
+Po każdym runie, w bloku `finally` w `index.ts` (obok maila z `notify.ts`),
+`raportujDoPulpitu()` (`src/pulpit.ts`) robi `POST /api/przebieg` (agent
+`nowosci`) — liczby (znalezione/dodane/pominięte) + `wpisy`: do 5 dodanych
+dziś produktów z linkiem do edycji w panelu. `added`/`addedItems` są
+wyniesione PRZED `try` w `index.ts` (nie tylko w środku), żeby `finally`
+widział je nawet gdy run wyjątkuje w połowie. `PULPIT_URL`/`PULPIT_TOKEN` w
+`.env` — puste = raportowanie wyłączone, reszta agenta bez zmian.
 
 ## Shoper REST API (src/shoper.ts) — potwierdzone na żywo (2026-08-06)
 - Base: `SHOPER_API_BASE_URL` (adres sklepu bez `/admin`, np. `https://pamiatkizpolski.pl`).
