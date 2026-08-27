@@ -45,6 +45,15 @@ ten sam wzorzec adresu co w `backfill-apply.ts`/`enrich-seo.ts`
 przy tym GET-cie jest złapany osobno — `mainImageUrl: null`, kafel pokazuje
 placeholder, reszta dodawania produktu nie jest tym ruszana.
 
+**Pominięte nowości w `wpisy` — od 1.2.2.** Każdy `continue` w pętli
+(wykluczenie, dedup, brak zdjęć, dane niekompletne, wyjątek) dopisuje wpis
+do `pominieteItems` (nazwa/powód/url źródłowy) obok zwiększenia licznika.
+`wpisy` wysyłane do pulpitu to `[...dodane, ...pominięte].slice(0, 25)` —
+dodane pierwsze (trafiają do podglądu na kaflu), pominięte widoczne przez
+„Zobacz wszystkie". Powód: „Dodano 3 z 20" samo w sobie nie mówiło NIC o
+pozostałych 17 — trzeba było zaglądać w log serwera, żeby sprawdzić czy to
+tylko wykluczenia czy coś innego.
+
 ## Shoper REST API (src/shoper.ts) — potwierdzone na żywo (2026-08-06)
 - Base: `SHOPER_API_BASE_URL` (adres sklepu bez `/admin`, np. `https://pamiatkizpolski.pl`).
   Auth: `Authorization: Bearer <SHOPER_API_TOKEN>` (ten sam token co PIM; fallback login+hasło → `/webapi/rest/auth`).

@@ -18,8 +18,17 @@ async function main() {
   let added = 0;
   let nowosciCount = 0;
   let bledyPominiete = 0;
+  let liczNiekompletne = 0;
+  let liczWykluczone = 0;
+  let liczWSklepie = 0;
+  let liczBrakZdjec = 0;
   let statusPulpitu: "ok" | "blad" = "ok";
   const addedItems: { code: string; name: string; id: string; category: string; obraz: string | null }[] = [];
+  // Dlaczego 17 z 20 nie trafilo do sklepu - widzialne dotad tylko w logu
+  // (konsola/mail), nie na pulpicie. Wlasciciel pytal wprost "czy to na
+  // pewno tylko personalizowane" - ta lista + liczby per powod odpowiadaja
+  // na to bez zagladania w log serwera.
+  const pominieteItems: { nazwa: string; powod: string; url: string }[] = [];
 
   // Shoper — sprawdź API zanim ruszymy scraping (szybki fail przy złym tokenie).
   if (!CFG.apiBaseUrl || (!CFG.apiToken && !(CFG.apiLogin && CFG.apiPassword))) {
@@ -46,13 +55,19 @@ async function main() {
       try {
         // 1) SCRAPE bady.pl (przeglądarka)
         const product = await scrapeProduct(page, url);
-        if (!product.name || !product.articleNo) continue;
+        if (!product.name || !product.articleNo) {
+          liczNiekompletne++;
+          pominieteItems.push({ nazwa: url, powod: "dane niekompletne (scrape)", url });
+          continue;
+        }
 
         // 1b) WYKLUCZENIA — np. „personalizowany" (półprodukt do znakowania).
         const lname = product.name.toLowerCase();
         const hit = CFG.excludeNameContains.find((x) => lname.includes(x));
         if (hit) {
           console.log(`↷ pomijam (wykluczone „${hit}"): ${product.name}`);
+          liczWykluczone++;
+          pominieteItems.push({ nazwa: product.name, powod: `wykluczone („${hit}")`, url });
           continue;
         }
 
@@ -60,6 +75,8 @@ async function main() {
         const code = productCode(product.articleNo);
         if (await productExists(code)) {
           console.log(`↷ pomijam (jest w sklepie): ${code} — ${product.name}`);
+          liczWSklepie++;
+          pominieteItems.push({ nazwa: `${code} — ${product.name}`, powod: "już w sklepie", url });
           continue;
         }
 
@@ -67,6 +84,8 @@ async function main() {
         const images = await downloadImages(page, product);
         if (images.length === 0) {
           console.log(`↷ pomijam (brak zdjęć): ${product.name}`);
+          liczBrakZdjec++;
+          pominieteItems.push({ nazwa: product.name, powod: "brak zdjęć na bady.pl", url });
           continue;
         }
 
@@ -93,7 +112,9 @@ async function main() {
         added++;
       } catch (e) {
         bledyPominiete++;
-        console.error(`✗ pominięto produkt (${url}): ${(e as Error).message.split("\n")[0]}`);
+        const komunikat = (e as Error).message.split("\n")[0];
+        console.error(`✗ pominięto produkt (${url}): ${komunikat}`);
+        pominieteItems.push({ nazwa: url, powod: `błąd: ${komunikat}`, url });
         continue;
       }
     }
@@ -124,21 +145,42 @@ async function main() {
   } finally {
     await browser.close();
 
+    const razemPominiete = liczNiekompletne + liczWykluczone + liczWSklepie + liczBrakZdjec + bledyPominiete;
     const podsumowanie =
       statusPulpitu === "ok"
-        ? `Dodano ${added} z ${nowosciCount} nowości${bledyPominiete ? ` (pominięto ${bledyPominiete})` : ""}`
+        ? `Dodano ${added} z ${nowosciCount} nowości${razemPominiete ? ` (pominięto ${razemPominiete})` : ""}`
         : `Przerwane błędem po dodaniu ${added} produktów`;
-    const wpisy = addedItems.slice(0, 5).map((p) => ({
+
+    // Dodane NAJPIERW (najważniejsze, trafiają tez do podgladu na 3 na
+    // kaflu), pominiete PO nich - widoczne przez "Zobacz wszystkie". Limit
+    // 25 lacznie, zeby nie wyslac nieograniczonego payloadu przy duzej
+    // liczbie nowosci na bady.pl.
+    const wpisyDodane = addedItems.map((p) => ({
       tytul: `${p.code} — ${p.name}`,
-      opis: p.category,
+      opis: `✅ Dodano · ${p.category}`,
       link: `${CFG.apiBaseUrl}/admin/products/edit/id/${p.id}`,
       obraz: p.obraz,
     }));
+    const wpisyPominiete = pominieteItems.map((p) => ({
+      tytul: p.nazwa,
+      opis: `⏭ Pominięto — ${p.powod}`,
+      link: p.url,
+    }));
+    const wpisy = [...wpisyDodane, ...wpisyPominiete].slice(0, 25);
+
     const resPulpit = await raportujDoPulpitu({
       start: startCzas,
       status: statusPulpitu,
       podsumowanie,
-      liczby: { nowosci_znalezione: nowosciCount, dodanych: added, bledy_pominiete: bledyPominiete },
+      liczby: {
+        nowosci_znalezione: nowosciCount,
+        dodanych: added,
+        pominiete_wykluczone: liczWykluczone,
+        pominiete_w_sklepie: liczWSklepie,
+        pominiete_brak_zdjec: liczBrakZdjec,
+        pominiete_niekompletne: liczNiekompletne,
+        bledy_pominiete: bledyPominiete,
+      },
       wpisy: wpisy.length ? wpisy : undefined,
     });
     console.log(resPulpit.ok ? `✓ ${resPulpit.info}` : `! ${resPulpit.info}`);

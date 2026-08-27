@@ -3,6 +3,18 @@
 Źródło prawdy = to repo (`DzejkopAI/agent-bady-shoper`). Strona w Notion jest lustrem.
 Format wpisu: `## <wersja> — <RRRR-MM-DD>`. Konwencja: patch per ukończony krok.
 
+## 1.2.2 — 2026-08-27
+- **Pominięte nowości widoczne na pulpicie, nie tylko w logu.** Do tej pory
+  „Dodano 3 z 20" nie mówiło NIC o pozostałych 17 — właściciel pytał wprost,
+  czy to na pewno tylko wykluczenia („personalizowany"). Teraz `liczby`
+  rozbite na `pominiete_wykluczone` / `pominiete_w_sklepie` /
+  `pominiete_brak_zdjec` / `pominiete_niekompletne` / `bledy_pominiete` (widać
+  proporcje bez klikania), a `wpisy` niosą PEŁNĄ listę — dodane produkty
+  najpierw (✅), pominięte po nich (⏭ z konkretnym powodem + link do źródła
+  na bady.pl) — dostępne przez „Zobacz wszystkie" na kaflu. Limit 25 wpisów
+  łącznie (dodane + pominięte), żeby payload nie rósł bez ograniczenia przy
+  większej liczbie nowości.
+
 ## 1.2.1 — 2026-08-27
 - **Miniatura produktu w `wpisy` raportu do pulpitu.** `wpisy` (od 1.2.0)
   wysyłały tylko tytuł/kategorię/link — bez `obraz` kafel pokazywał szary
