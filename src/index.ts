@@ -19,7 +19,7 @@ async function main() {
   let nowosciCount = 0;
   let bledyPominiete = 0;
   let statusPulpitu: "ok" | "blad" = "ok";
-  const addedItems: { code: string; name: string; id: string; category: string }[] = [];
+  const addedItems: { code: string; name: string; id: string; category: string; obraz: string | null }[] = [];
 
   // Shoper — sprawdź API zanim ruszymy scraping (szybki fail przy złym tokenie).
   if (!CFG.apiBaseUrl || (!CFG.apiToken && !(CFG.apiLogin && CFG.apiPassword))) {
@@ -78,11 +78,13 @@ async function main() {
         // 5) UTWÓRZ w Shoperze jako NIEAKTYWNY (reguły 3,4,7,8,9) — API
         const id = await createProduct(product, copy, category);
         console.log(`✓ utworzono ID ${id}: ${product.name}  [${category}]`);
-        addedItems.push({ code, name: product.name, id, category });
+        const wpisAdded: (typeof addedItems)[number] = { code, name: product.name, id, category, obraz: null };
+        addedItems.push(wpisAdded);
 
         // 6) ZDJĘCIA + OPISY (SEO=name, dostępność=description) — API
         try {
-          const n = await addImages(id, images, imageCopies);
+          const { ok: n, mainImageUrl } = await addImages(id, images, imageCopies);
+          wpisAdded.obraz = mainImageUrl;
           console.log(`  ✓ ${n} zdjęć z opisami dodane`);
         } catch (e) {
           console.warn(`  ! zdjęcia pominięte (${(e as Error).message}) — produkt i tak utworzony`);
@@ -130,6 +132,7 @@ async function main() {
       tytul: `${p.code} — ${p.name}`,
       opis: p.category,
       link: `${CFG.apiBaseUrl}/admin/products/edit/id/${p.id}`,
+      obraz: p.obraz,
     }));
     const resPulpit = await raportujDoPulpitu({
       start: startCzas,

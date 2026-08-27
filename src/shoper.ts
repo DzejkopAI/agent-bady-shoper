@@ -149,12 +149,18 @@ export async function createProduct(
 }
 
 // ── Zdjęcia (reguła 5) + opisy (SEO=name, dostępność=description) ─
+// Zwraca tez publiczny URL GLOWNEGO zdjecia (main=1, pierwsze) - potrzebny
+// do "obraz" w wpisach raportu do Pulpitu agentow (JD-21). POST zwraca
+// tylko gfx_id (jak createProduct zwraca sam id) - stad dodatkowy GET po
+// unic_name, z ktorego dopiero sklada sie realny adres (wzorzec z
+// enrich-seo.ts/backfill-apply.ts: ".../environment/cache/images/productGfx_<unic_name>_500_500.jpg").
 export async function addImages(
   productId: string,
   images: ProductImage[],
   copies: ImageCopy[]
-): Promise<number> {
+): Promise<{ ok: number; mainImageUrl: string | null }> {
   let ok = 0;
+  let mainGfxId: string | null = null;
   for (let i = 0; i < images.length; i++) {
     const c = copies[i] || { seo: "", alt: "" };
     const body = {
@@ -169,10 +175,23 @@ export async function addImages(
         },
       },
     };
-    await api("/product-images", { method: "POST", body: JSON.stringify(body) });
+    const r = await api("/product-images", { method: "POST", body: JSON.stringify(body) });
+    const gfxId = typeof r.json === "number" ? String(r.json) : String(r.json ?? "").trim();
+    if (i === 0 && /^\d+$/.test(gfxId)) mainGfxId = gfxId;
     ok++;
   }
-  return ok;
+
+  let mainImageUrl: string | null = null;
+  if (mainGfxId) {
+    try {
+      const info = await api(`/product-images/${mainGfxId}`);
+      const unic = info?.json?.unic_name;
+      if (unic) mainImageUrl = `${CFG.apiBaseUrl}/environment/cache/images/productGfx_${unic}_500_500.jpg`;
+    } catch {
+      // Obraz w wpisach jest kosmetyczny - brak URL-a nie moze zepsuc reszty runu.
+    }
+  }
+  return { ok, mainImageUrl };
 }
 
 // ── Usuwanie (sprzątanie testów) — używać świadomie ────────────

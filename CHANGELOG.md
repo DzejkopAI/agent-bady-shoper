@@ -3,6 +3,21 @@
 Źródło prawdy = to repo (`DzejkopAI/agent-bady-shoper`). Strona w Notion jest lustrem.
 Format wpisu: `## <wersja> — <RRRR-MM-DD>`. Konwencja: patch per ukończony krok.
 
+## 1.2.1 — 2026-08-27
+- **Miniatura produktu w `wpisy` raportu do pulpitu.** `wpisy` (od 1.2.0)
+  wysyłały tylko tytuł/kategorię/link — bez `obraz` kafel pokazywał szary
+  placeholder zamiast zdjęcia. `shoper.ts → addImages()` zwraca teraz też
+  publiczny URL głównego zdjęcia: POST `/product-images` daje samo `gfx_id`
+  (jak `createProduct` zwraca samo id), więc dociągamy `GET
+  /product-images/{gfx_id}` po `unic_name` i budujemy adres wg wzorca już
+  używanego w `backfill-apply.ts`/`enrich-seo.ts`
+  (`.../environment/cache/images/productGfx_<unic_name>_500_500.jpg`).
+  Błąd przy pobieraniu URL-a jest kosmetyczny — łapany osobno, nie blokuje
+  reszty dodawania produktu (wraca `mainImageUrl: null`, kafel pokazuje
+  placeholder jak dotychczas).
+- ⚠ Nieprzetestowane na żywym Shoperze (wymagałoby utworzenia prawdziwego
+  produktu) — pierwsza realna weryfikacja dopiero przy nocnym uruchomieniu.
+
 ## 1.2.0 — 2026-08-26
 - **Raport do Pulpitu agentów (JD-21).** Nowy `src/pulpit.ts` — po każdym
   runie, w bloku `finally` (obok dotychczasowego maila), `POST /api/przebieg`

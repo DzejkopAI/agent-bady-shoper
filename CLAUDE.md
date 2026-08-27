@@ -36,6 +36,15 @@ wyniesione PRZED `try` w `index.ts` (nie tylko w środku), żeby `finally`
 widział je nawet gdy run wyjątkuje w połowie. `PULPIT_URL`/`PULPIT_TOKEN` w
 `.env` — puste = raportowanie wyłączone, reszta agenta bez zmian.
 
+**Miniatura (`obraz` w `wpisy`) — od 1.2.1.** `shoper.ts → addImages()`
+zwraca `{ ok, mainImageUrl }` zamiast samego licznika. POST
+`/product-images` daje tylko `gfx_id` (jak `createProduct` zwraca samo id),
+więc URL dociągamy osobnym `GET /product-images/{gfx_id}` po `unic_name` —
+ten sam wzorzec adresu co w `backfill-apply.ts`/`enrich-seo.ts`
+(`.../environment/cache/images/productGfx_<unic_name>_500_500.jpg`). Błąd
+przy tym GET-cie jest złapany osobno — `mainImageUrl: null`, kafel pokazuje
+placeholder, reszta dodawania produktu nie jest tym ruszana.
+
 ## Shoper REST API (src/shoper.ts) — potwierdzone na żywo (2026-08-06)
 - Base: `SHOPER_API_BASE_URL` (adres sklepu bez `/admin`, np. `https://pamiatkizpolski.pl`).
   Auth: `Authorization: Bearer <SHOPER_API_TOKEN>` (ten sam token co PIM; fallback login+hasło → `/webapi/rest/auth`).

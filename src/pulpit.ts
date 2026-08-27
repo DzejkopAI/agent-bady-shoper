@@ -11,7 +11,7 @@ export type WpisPulpitu = {
   tytul: string;
   opis?: string;
   link?: string;
-  obraz?: string;
+  obraz?: string | null;
 };
 
 export async function raportujDoPulpitu(opts: {
