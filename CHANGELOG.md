@@ -3,6 +3,24 @@
 Źródło prawdy = to repo (`DzejkopAI/agent-bady-shoper`). Strona w Notion jest lustrem.
 Format wpisu: `## <wersja> — <RRRR-MM-DD>`. Konwencja: patch per ukończony krok.
 
+## 1.2.3 — 2026-08-28
+- **Naprawiony realny błąd: limit `MAX_PRODUCTS` gubił resztę nowości bez
+  śladu.** Gdy `added >= MAX_PRODUCTS`, pętla robiła `break` — pozostałe
+  URL-e NIE były w ogóle sprawdzane (nie wiadomo nawet, czy to duplikaty),
+  a żaden licznik `pominiete_*` tego nie łapał. Efekt: „Dodano 10 z 20" na
+  pulpicie, ale `bledy_pominiete/pominiete_w_sklepie/pominiete_wykluczone/...`
+  sumowały się do 0 — pozostałe 10 znikały bez wyjaśnienia (właściciel
+  pytał wprost „co z tymi pozostałymi 10?"). Teraz zliczane jako
+  `pominiete_limit` i dopisywane do `wpisy` z powodem
+  `limit MAX_PRODUCTS (N) — nie sprawdzone w tym przebiegu`.
+- **Ustalone (nie kod tego repo): zdjęcia świeżo dodanych produktów bywają
+  placeholderem Shopera przez kilka godzin.** URL z `unic_name` jest
+  poprawny od razu, ale `productGfx_<unic>_*.jpg` (każdy rozmiar) serwuje
+  generyczną ikonę torby, dopóki Shoper nie przetworzy obrazu w tle —
+  potwierdzone porównaniem partii z 27.08 (poprawne po ~13h) i 28.08
+  (wciąż placeholder po kilku h). Samo się naprawia w ciągu dnia, nic do
+  zrobienia po naszej stronie.
+
 ## 1.2.2 — 2026-08-27
 - **Pominięte nowości widoczne na pulpicie, nie tylko w logu.** Do tej pory
   „Dodano 3 z 20" nie mówiło NIC o pozostałych 17 — właściciel pytał wprost,

@@ -22,6 +22,7 @@ async function main() {
   let liczWykluczone = 0;
   let liczWSklepie = 0;
   let liczBrakZdjec = 0;
+  let liczLimit = 0;
   let statusPulpitu: "ok" | "blad" = "ok";
   const addedItems: { code: string; name: string; id: string; category: string; obraz: string | null }[] = [];
   // Dlaczego 17 z 20 nie trafilo do sklepu - widzialne dotad tylko w logu
@@ -48,8 +49,21 @@ async function main() {
     nowosciCount = urls.length;
     console.log(`Nowości na bady.pl: ${urls.length}`);
 
-    for (const url of urls) {
-      if (added >= CFG.maxProducts) break;
+    for (const [i, url] of urls.entries()) {
+      // MAX_PRODUCTS to celowy limit na przebieg (throttle nowych,
+      // NIEAKTYWNYCH produktow do recznej weryfikacji) - ale pozostale
+      // URL-e w ogole nie byly sprawdzane (nie wiadomo, czy to duplikaty
+      // czy realne nowosci), wiec licz je i zglos na pulpit osobno, zamiast
+      // po cichu je gubic (wlasciciel pytal wprost "co z pozostalymi?").
+      if (added >= CFG.maxProducts) {
+        const pozostale = urls.slice(i);
+        liczLimit = pozostale.length;
+        console.log(`↷ limit MAX_PRODUCTS (${CFG.maxProducts}) osiągnięty — ${pozostale.length} pozostałych nowości nie sprawdzonych w tym przebiegu`);
+        for (const pozostalyUrl of pozostale) {
+          pominieteItems.push({ nazwa: pozostalyUrl, powod: `limit MAX_PRODUCTS (${CFG.maxProducts}) — nie sprawdzone w tym przebiegu`, url: pozostalyUrl });
+        }
+        break;
+      }
 
       // Izolacja per produkt — błąd jednego nie ubija całego nocnego runu.
       try {
@@ -145,7 +159,7 @@ async function main() {
   } finally {
     await browser.close();
 
-    const razemPominiete = liczNiekompletne + liczWykluczone + liczWSklepie + liczBrakZdjec + bledyPominiete;
+    const razemPominiete = liczNiekompletne + liczWykluczone + liczWSklepie + liczBrakZdjec + liczLimit + bledyPominiete;
     const podsumowanie =
       statusPulpitu === "ok"
         ? `Dodano ${added} z ${nowosciCount} nowości${razemPominiete ? ` (pominięto ${razemPominiete})` : ""}`
@@ -179,6 +193,7 @@ async function main() {
         pominiete_w_sklepie: liczWSklepie,
         pominiete_brak_zdjec: liczBrakZdjec,
         pominiete_niekompletne: liczNiekompletne,
+        pominiete_limit: liczLimit,
         bledy_pominiete: bledyPominiete,
       },
       wpisy: wpisy.length ? wpisy : undefined,
