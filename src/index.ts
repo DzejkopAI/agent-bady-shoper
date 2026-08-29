@@ -189,6 +189,7 @@ async function main() {
       liczby: {
         nowosci_znalezione: nowosciCount,
         dodanych: added,
+        pominiete_razem: razemPominiete,
         pominiete_wykluczone: liczWykluczone,
         pominiete_w_sklepie: liczWSklepie,
         pominiete_brak_zdjec: liczBrakZdjec,

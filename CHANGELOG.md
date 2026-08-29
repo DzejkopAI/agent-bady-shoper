@@ -3,6 +3,13 @@
 Źródło prawdy = to repo (`DzejkopAI/agent-bady-shoper`). Strona w Notion jest lustrem.
 Format wpisu: `## <wersja> — <RRRR-MM-DD>`. Konwencja: patch per ukończony krok.
 
+## 1.2.4 — 2026-08-29
+- **Nowe pole `pominiete_razem` w raporcie do pulpitu.** Pulpit (1.12.1)
+  chowa teraz rozbicie `pominiete_*`/`bledy_pominiete` z głównego rzędu
+  chipów (zajmowały za dużo miejsca) i pokazuje w zamian jedną sumę —
+  ten sam licznik co już był w `podsumowanie` ("pominięto N"), teraz też
+  jako osobne pole w `liczby`.
+
 ## 1.2.3 — 2026-08-28
 - **Naprawiony realny błąd: limit `MAX_PRODUCTS` gubił resztę nowości bez
   śladu.** Gdy `added >= MAX_PRODUCTS`, pętla robiła `break` — pozostałe
