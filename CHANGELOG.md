@@ -3,6 +3,17 @@
 Źródło prawdy = to repo (`DzejkopAI/agent-bady-shoper`). Strona w Notion jest lustrem.
 Format wpisu: `## <wersja> — <RRRR-MM-DD>`. Konwencja: patch per ukończony krok.
 
+## 1.2.5 — 2026-08-29
+- **Pusta lista `wpisy`, gdy nic nie dodano.** Feedback właściciela:
+  bady.pl pokazuje ten sam top-N "nowości" dopóki tam faktycznie coś się
+  nie zmieni — jeśli nic nie dodano, pominięte to niemal zawsze te same
+  15-20 pozycji co poprzedniej nocy (już w sklepie/wykluczone — stan
+  trwały, nie zmieni się sam). Powtarzanie tej listy co noc nie dawało nic
+  nowego do przeczytania. `wpisy` wysyłane są teraz TYLKO gdy
+  `dodanych >= 1` — w przeciwnym razie pusto, samo `podsumowanie`
+  ("Dodano 0 z X") + liczniki w `liczby` wystarczą. Właściciel: "wyczyścić
+  listę i dać pustą, czekać aż na bady.pl coś się pojawi".
+
 ## 1.2.4 — 2026-08-29
 - **Nowe pole `pominiete_razem` w raporcie do pulpitu.** Pulpit (1.12.1)
   chowa teraz rozbicie `pominiete_*`/`bledy_pominiete` z głównego rzędu

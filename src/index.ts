@@ -180,7 +180,14 @@ async function main() {
       opis: `⏭ Pominięto — ${p.powod}`,
       link: p.url,
     }));
-    const wpisy = [...wpisyDodane, ...wpisyPominiete].slice(0, 25);
+    // Gdy nic nie dodano, "pominiete" to niemal zawsze te same pozycje co
+    // wczoraj i przedwczoraj (juz w sklepie / wykluczone - stan trwaly, nie
+    // zmieni sie sam bez zmiany na bady.pl) - powtarzanie tej samej listy
+    // 15-20 produktow co noc nie daje nic nowego do przeczytania. Pokazuj
+    // liste TYLKO gdy cos sie realnie zmienilo (dodano >=1) - w przeciwnym
+    // razie pusto, samo podsumowanie "Dodano 0 z X" wystarcza (feedback:
+    // "wyczyscic liste i dac pusta, czekac az na bady.pl cos sie pojawi").
+    const wpisy = added > 0 ? [...wpisyDodane, ...wpisyPominiete].slice(0, 25) : [];
 
     const resPulpit = await raportujDoPulpitu({
       start: startCzas,
