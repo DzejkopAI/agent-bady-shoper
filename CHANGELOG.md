@@ -3,6 +3,36 @@
 Źródło prawdy = to repo (`DzejkopAI/agent-bady-shoper`). Strona w Notion jest lustrem.
 Format wpisu: `## <wersja> — <RRRR-MM-DD>`. Konwencja: patch per ukończony krok.
 
+## 1.3.0 — 2026-09-10
+
+- **Nowy tryb `src/dump.ts` — zrzut danych z bady.pl na dysk, dla Galaxy/PIM.**
+  Agent przestaje być tylko drogą bady.pl → Shoper: to samo źródło zasila teraz
+  Bazę Produktów Mercurego (`npm run dump`). Tryb nie dotyka ani Shopera, ani
+  Claude'a — scrapuje i zapisuje `dane.jsonl` + `img/<kod>/<nn>.<ext>` + `raport.csv`,
+  a PIM zaciąga gotowe pliki (`narzedzia/z_bady_pl.py` w JD-PIM). Powód: Wapro nie ma
+  opisów ani zdjęć, a dotąd PIM dociągał je ze sklepu pamiatkizpolski.pl, czyli z cudzego
+  kanału (sklep należy do planety Jupiter, BADY do Mercurego).
+- **Odkryta pełna enumeracja asortymentu: `https://www.bady.pl/pl/sitemap/product.xml`
+  (~13 900 adresów).** Wcześniej agent znał tylko kategorię Nowości. Tryby: `--sitemapa`
+  (całość), `--nowosci` (bieżące nowości), `--in` (gotowe adresy z pliku).
+- **Ustalone, że adresu produktu NIE da się policzyć z nazwy.** „Kawa ziarnista Specialty
+  300g - Słodka Syrenka" leży pod `/nowosci/kawa-ziarnista-specialty-slodka-syrenka.html`
+  (bez „300g"), a część stron ma jeszcze nieodgadywalny prefiks liczbowy (`22836-`).
+  Dlatego kod produktu bierzemy ZE STRONY („Nr artykułu"), a nie z adresu, i dlatego
+  discovery idzie sitemapą. `backfill.ts` buduje adres ze slugu nazwy — to działa tylko
+  częściowo i stąd brały się tam statusy `no-match`/`http 404`.
+- **Dokładne selektory zamiast skanowania `<main>` regexem.** Sonda na żywo dała:
+  `h1.productCardMain__name`, `div.productParam--symbol|--ean|--par1|--par2`
+  („Etykieta: wartość"), opis jako gotowy HTML w `div.productDesc__desc`, a „Dane
+  techniczne" jako wiersze `div.systemTable__row--body` (`td--name` / `td--value`) —
+  m.in. `waga [g]`, `Miasto`, `Kolor`, `Tworzywo`, `Mocowanie`. Odczyt siedzi w `dump.ts`;
+  **`scrape.ts` (ścieżka produkcyjna nowości) ZOSTAJE bez zmian** i nadal ma tam TODO —
+  jego regex zwraca puste `descriptionRaw` i `techSpecs`, co agentowi nie przeszkadza
+  (opis pisze Claude ze zdjęć), ale warto to kiedyś podmienić na te selektory.
+- Przebieg jest wznawialny (adresy domknięte w `dane.jsonl` są pomijane, błędy sieci
+  ponawiane), więc pełny katalog robi się na raty. Reżim WAF jak w `backfill.ts`:
+  przeglądarka, jedna sesja, `--conc 3`, `--delay 250`, nigdy goły fetch.
+
 ## 1.2.5 — 2026-08-29
 - **Pusta lista `wpisy`, gdy nic nie dodano.** Feedback właściciela:
   bady.pl pokazuje ten sam top-N "nowości" dopóki tam faktycznie coś się

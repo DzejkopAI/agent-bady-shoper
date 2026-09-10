@@ -1,12 +1,13 @@
 {
   "name": "bady-agent",
-  "version": "1.2.5",
+  "version": "1.3.0",
   "private": true,
   "type": "module",
   "description": "Agent AI: scrapuje nowości z bady.pl i dodaje je jako produkty (nieaktywne) do panelu Shoper pamiatkizpolski.pl. Playwright = ręce, Claude = mózg.",
   "scripts": {
     "browser": "tsx src/browser.ts",
     "start": "tsx src/index.ts",
+    "dump": "tsx src/dump.ts",
     "test-mail": "tsx src/notify.ts --test",
     "once": "tsx src/index.ts --limit 1",
     "install-browser": "playwright install chromium"

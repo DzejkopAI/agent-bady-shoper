@@ -116,6 +116,27 @@ tylko wykluczenia czy coś innego.
      rozważyć przełączenie zadania na „uruchom niezależnie od zalogowania" (headless chromium w usłudze).
   3. Ścieżka browser (`panel.ts`/`browser.ts`, `npm run browser`) = legacy/fallback.
 
+## Drugi odbiorca danych: Galaxy/PIM (`src/dump.ts`, od 1.3.0)
+Agent ma dwa wyjścia. Pierwsze, historyczne: bady.pl → Claude → Shoper (nowości,
+`npm start`). Drugie: bady.pl → pliki na dysku → Baza Produktów Mercurego
+(`npm run dump`), bez Shopera i bez Claude'a.
+
+    npm run dump -- --sitemapa --out C:\APP-JD\cache\JD-PIMady_pl
+    npm run dump -- --nowosci  --out C:\APP-JD\cache\JD-PIMady_pl
+
+Wynik (`dane.jsonl`, `img/<kod>/<nn>.<ext>`, `raport.csv`) zaciąga JD-PIM narzędziem
+`narzedzia/z_bady_pl.py`. **Katalog wynikowy trzymamy POZA `AppData`** — sesje Claude
+Code (MSIX) mają AppData zwirtualizowane i pliki byłyby niewidoczne dla właściciela.
+
+Trzy rzeczy, o których łatwo zapomnieć:
+- **Adresu produktu nie da się policzyć z nazwy** (slug pomija fragmenty nazwy, część
+  stron ma prefiks liczbowy). Enumeracja = `https://www.bady.pl/pl/sitemap/product.xml`
+  (~13 900 adresów), a kod produktu czytamy ze strony („Nr artykułu").
+- **`scrape.ts` nie wyciąga opisu ani danych technicznych** (regex po `<main>`, TODO
+  w kodzie). Dokładne selektory są w `dump.ts` — to stamtąd je bierz, gdy będziesz
+  poprawiał ścieżkę produkcyjną.
+- **WAF**: przeglądarka, jedna sesja, mała równoległość, odstępy. Nigdy goły fetch.
+
 ## Uruchamianie (API)
 `npm install` → `npx playwright install chromium` → `.env` z:
 `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, `SHOPER_API_BASE_URL`, `SHOPER_API_TOKEN`
