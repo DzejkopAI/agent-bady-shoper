@@ -121,8 +121,8 @@ Agent ma dwa wyjścia. Pierwsze, historyczne: bady.pl → Claude → Shoper (now
 `npm start`). Drugie: bady.pl → pliki na dysku → Baza Produktów Mercurego
 (`npm run dump`), bez Shopera i bez Claude'a.
 
-    npm run dump -- --sitemapa --out C:\APP-JD\cache\JD-PIMady_pl
-    npm run dump -- --nowosci  --out C:\APP-JD\cache\JD-PIMady_pl
+    npm run dump -- --sitemapa --out C:\APP-JD\cache\JD-PIM\bady_pl
+    npm run dump -- --nowosci  --out C:\APP-JD\cache\JD-PIM\bady_pl
 
 Wynik (`dane.jsonl`, `img/<kod>/<nn>.<ext>`, `raport.csv`) zaciąga JD-PIM narzędziem
 `narzedzia/z_bady_pl.py`. **Katalog wynikowy trzymamy POZA `AppData`** — sesje Claude
