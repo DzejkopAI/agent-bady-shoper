@@ -18,7 +18,8 @@ agent przeglądarkowy, nie deterministyczny integrator SQL→API.
   Tylko scraping listy nowości + szczegółów + pobranie bajtów zdjęć (`scrape.ts`).
 - **Shoper = REST API** (`src/shoper.ts`) — dedup, tworzenie nieaktywnego produktu, zdjęcia z opisami.
   Determinizm; koniec z SPA/2FA/CDP/selektorami.
-- **Claude = mózg** (`src/brain.ts`, bez zmian): `writeListing` (opis `<p>`+`<ul>`),
+- **Claude = mózg** (`src/brain.ts`; od 1.3.1 odpowiedź przez `output_config.format`, NIE przez wymuszone
+  narzędzie — nowe modele je odrzucają; model w `.env → ANTHROPIC_MODEL`): `writeListing` (opis `<p>`+`<ul>`),
   `writeImageTexts` (wizja → Opis SEO + dostępność), `mapCategory`.
 
 Pliki: `config.ts` (reguły + API cfg), `types.ts`, `scrape.ts` (bady), `brain.ts` (Claude),

@@ -90,7 +90,7 @@ export const CFG = {
   },
 
   // Claude
-  model: process.env.ANTHROPIC_MODEL ?? "claude-sonnet-4-5",
+  model: process.env.ANTHROPIC_MODEL ?? "claude-sonnet-5-6",
 
   headful: (process.env.HEADFUL ?? "true") === "true",
 };

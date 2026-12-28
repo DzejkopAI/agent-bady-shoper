@@ -19,24 +19,40 @@ function imageMediaType(buf: Buffer): ImgType {
   return "image/jpeg";
 }
 
-// Pomocnik: wymuszamy na Claude wywołanie narzędzia i zwracamy jego argumenty
-// (to najpewniejszy sposób na ustrukturyzowany, walidowalny wynik).
+// Myślenie modelu liczy się do max_tokens i nie da się go wyłączyć — dokładamy je
+// do spodziewanej długości odpowiedzi.
+const REZERWA_MYSLENIA = 8000;
+
+// Pomocnik: jedno pytanie do Claude z odpowiedzią w podanym schemacie JSON.
+// 1.3.1: schemat przez `output_config.format` zamiast wymuszonego narzędzia — modele
+// od Sonnet 5.5 odrzucają `tool_choice` z nazwą (HTTP 400). Każdy obiekt w schemacie
+// musi mieć `additionalProperties: false`. Ten sam wzorzec co `opisy_ai._structured` w JD-PIM.
 async function structured<T>(opts: {
   system: string;
   content: Anthropic.MessageParam["content"];
-  toolName: string;
-  schema: Anthropic.Tool["input_schema"];
+  nazwa: string; // co czytamy — do komunikatów błędów
+  schema: Record<string, unknown>;
+  maxTokens?: number;
+  effort?: "low" | "medium" | "high";
 }): Promise<T> {
-  const res = await claude.messages.create({
+  // SDK 0.65 nie zna `output_config` w typach, ale wysyła treść zapytania bez zmian.
+  const body = {
     model: CFG.model,
-    max_tokens: 1500,
+    max_tokens: (opts.maxTokens ?? 2000) + REZERWA_MYSLENIA,
     system: opts.system,
-    tools: [{ name: opts.toolName, description: "Zwróć wynik.", input_schema: opts.schema }],
-    tool_choice: { type: "tool", name: opts.toolName },
-    messages: [{ role: "user", content: opts.content }],
-  });
-  const block = res.content.find((b) => b.type === "tool_use") as Anthropic.ToolUseBlock;
-  return block.input as T;
+    output_config: { effort: opts.effort ?? "medium", format: { type: "json_schema", schema: opts.schema } },
+    messages: [{ role: "user" as const, content: opts.content }],
+  };
+  for (let proba = 1; ; proba++) {
+    const res = await claude.messages.create(body as Anthropic.MessageCreateParamsNonStreaming);
+    // Ucięta albo odrzucona odpowiedź ma HTTP 200, więc stop_reason sprawdzamy PRZED parsowaniem.
+    const stop = res.stop_reason as string | null;
+    if (stop === "schema_enforcement_failed" && proba === 1) continue; // to samo pytanie zwykle przechodzi za drugim razem
+    if (stop !== "end_turn") throw new Error(`Claude nie zwrócił wyniku (${opts.nazwa}): ${stop}`);
+    const tekst = res.content.filter((b): b is Anthropic.TextBlock => b.type === "text").at(-1)?.text;
+    if (!tekst) throw new Error(`Claude zwrócił pustą odpowiedź (${opts.nazwa})`);
+    return JSON.parse(tekst) as T;
+  }
 }
 
 // ── Zadanie 1: opis sprzedażowy (reguły 6 i 7) ────────────────
@@ -67,9 +83,10 @@ export async function writeListing(p: ScrapedProduct): Promise<GeneratedCopy> {
   return structured<GeneratedCopy>({
     system,
     content: userText,
-    toolName: "zapisz_opis",
+    nazwa: "opis produktu",
     schema: {
       type: "object",
+      additionalProperties: false,
       properties: {
         shortDescriptionHtml: { type: "string", description: "Krótki opis, 1–2 zdania." },
         descriptionHtml: { type: "string", description: "<p>…</p><ul><li>…</li></ul>" },
@@ -104,14 +121,17 @@ export async function writeImageTexts(p: ScrapedProduct, images: ProductImage[])
   const { items } = await structured<{ items: ImageCopy[] }>({
     system,
     content,
-    toolName: "zapisz_opisy_zdjec",
+    nazwa: "opisy zdjęć",
+    maxTokens: 4000,
     schema: {
       type: "object",
+      additionalProperties: false,
       properties: {
         items: {
           type: "array",
           items: {
             type: "object",
+            additionalProperties: false,
             properties: { seo: { type: "string" }, alt: { type: "string" } },
             required: ["seo", "alt"],
           },
@@ -174,14 +194,17 @@ export async function pickImagesToAdd(
   const { decisions } = await structured<{ decisions: ImgDecision[] }>({
     system,
     content,
-    toolName: "decyzje_zdjec",
+    nazwa: "wybór zdjęć",
+    maxTokens: 4000,
     schema: {
       type: "object",
+      additionalProperties: false,
       properties: {
         decisions: {
           type: "array",
           items: {
             type: "object",
+            additionalProperties: false,
             properties: { add: { type: "boolean" }, reason: { type: "string" } },
             required: ["add", "reason"],
           },
@@ -203,9 +226,12 @@ export async function mapCategory(p: ScrapedProduct): Promise<string> {
   const { category } = await structured<{ category: string }>({
     system: "Wybierz najlepszą kategorię sklepu dla produktu. Odpowiedz WYŁĄCZNIE jedną z podanych nazw.",
     content: `Produkt: ${p.name}\nDostępne kategorie: ${SHOP_CATEGORIES.join(", ")}`,
-    toolName: "wybierz_kategorie",
+    nazwa: "kategoria",
+    maxTokens: 200,
+    effort: "low",
     schema: {
       type: "object",
+      additionalProperties: false,
       properties: { category: { type: "string", enum: SHOP_CATEGORIES } },
       required: ["category"],
     },

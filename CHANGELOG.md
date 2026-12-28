@@ -3,6 +3,19 @@
 Źródło prawdy = to repo (`DzejkopAI/agent-bady-shoper`). Strona w Notion jest lustrem.
 Format wpisu: `## <wersja> — <RRRR-MM-DD>`. Konwencja: patch per ukończony krok.
 
+## 1.3.1 — 2026-12-28
+
+- **Nowy model Claude: `claude-sonnet-5-6` zamiast wycofanego `claude-sonnet-4-5`.** Anthropic wyłączył stary
+  30.11.2026 (HTTP 404). Agent jeszcze się na tym nie wywrócił, bo w grudniu nie trafił na żaden nowy produkt;
+  przy pierwszym opis by się nie wygenerował i produkt zostałby pominięty. Wyszło przy tej samej awarii w Galaxy
+  (JD-PIM 5.122.4). Zmiana w `config.ts`, `.env` i `.env.example`.
+- **`brain.ts → structured()`: schemat przez `output_config.format`** zamiast wymuszonego narzędzia, bo nowe modele
+  odrzucają `tool_choice` z nazwą (HTTP 400). SDK zostaje 0.65: nie zna pola w typach, ale wysyła je bez zmian.
+- **Odpowiedź ucięta, odrzucona albo pusta = błąd produktu** (pominięty, wraca następnej nocy), nie puste pola
+  w sklepie. Niezgodność ze schematem ponawiana raz. Limity: 1500 → 2000/4000 plus 8000 na myślenie modelu.
+- Sprawdzone na żywo bez zapisu do sklepu (BD 2245, 4 zdjęcia): opis, opisy zdjęć 4/4, kategoria, wybór zdjęć;
+  ścieżki błędów na podstawionych odpowiedziach. Pełny nocny przebieg z dodaniem produktu dopiero przy nowości.
+
 ## 1.3.0 — 2026-09-10
 
 - **Nowy tryb `src/dump.ts` — zrzut danych z bady.pl na dysk, dla Galaxy/PIM.**
